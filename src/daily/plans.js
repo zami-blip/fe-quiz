@@ -4,8 +4,9 @@ import p20261113 from "./data/2026-11-13.json";
 import p20261114 from "./data/2026-11-14.json";
 import p20261115 from "./data/2026-11-15.json";
 import p20261116 from "./data/2026-11-16.json";
+import p20261203 from "./data/2026-12-03.json";
 
-export const PLANS = [p20261113, p20261114, p20261115, p20261116].sort((x, y) => (x.date < y.date ? -1 : 1));
+export const PLANS = [p20261113, p20261114, p20261115, p20261116, p20261203].sort((x, y) => (x.date < y.date ? -1 : 1));
 
 export function planOf(date) { return PLANS.find(p => p.date === date) || null; }
 export function findSet(setId) {

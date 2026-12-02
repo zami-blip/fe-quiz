@@ -1,8 +1,11 @@
-// 日付ごとの表示確認（node tools/daily/check_date.js YYYY-MM-DD）：/daily のその日でA5問・B2問・制限時間・進め方を表示し、全問を横はみ出しなく表示できること（PC・iPad縦横）
+// 日付ごとの表示確認（node tools/daily/check_date.js YYYY-MM-DD）：/daily のその日で各セットの問題数・制限時間・進め方を表示し、全問を横はみ出しなく表示できること（PC・iPad縦横）
 const { chromium } = require("playwright");
 const fs = require("fs");
 const OUT = __dirname + "/shots"; fs.mkdirSync(OUT, { recursive: true });
 const DATE = process.argv[2]; const plan = require(`../../src/daily/data/${DATE}.json`);
+// 表示の文言はアプリ（AppDaily.jsx の limitText・fmtClock）と同じ規則で、セット定義から作る
+const limitText = sec => (sec % 60 ? `${Math.floor(sec / 60)}分${sec % 60}秒` : `${sec / 60}分`);
+const clock = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 const log = []; const ok = (c, m) => { log.push((c ? "OK  " : "NG  ") + m); if (!c) process.exitCode = 1; };
 (async () => {
   const browser = await chromium.launch();
@@ -16,7 +19,10 @@ const log = []; const ok = (c, m) => { log.push((c ? "OK  " : "NG  ") + m); if (
     await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000); await page.clock.runFor(1000);
     await page.getByText(/^今日は .*（日本時間）$/).waitFor();
     ok(await page.getByText(plan.goal).first().isVisible(), `${name}: ${DATE} を今日として開き、目標を表示`);
-    ok(await page.getByText("5問・制限時間 7分30秒").isVisible() && await page.getByText("2問・制限時間 10分").isVisible(), `${name}: A5問7分30秒・B2問10分`);
+    for (const set of plan.sets) {
+      const txt = `${set.questions.length}問・制限時間 ${limitText(set.limitSec)}`;
+      ok(await page.getByText(txt).first().isVisible(), `${name}: ${set.setId} ${txt}`);
+    }
     ok(await page.getByText(plan.sets[0].setId, { exact: true }).isVisible() && await page.getByText(plan.sets[1].setId, { exact: true }).isVisible(), `${name}: セットID`);
     for (const [si, set] of plan.sets.entries()) {
       await page.getByRole("button", { name: "このセットに取り組む" }).nth(0).click();
@@ -24,7 +30,7 @@ const log = []; const ok = (c, m) => { log.push((c ? "OK  " : "NG  ") + m); if (
       ok(await page.getByText(set.advice).isVisible(), `${name}: ${set.setId} 開始前に進め方を表示`);
       if (name === "ipad") await page.screenshot({ path: `${OUT}/${DATE}_${name}_intro_${set.subject}.png`, fullPage: true });
       await page.getByRole("button", { name: "開始する", exact: true }).click();
-      ok(await page.getByText(`残り ${set.limitSec === 450 ? "7:30" : "10:00"}`).isVisible(), `${name}: ${set.setId} タイマー開始 ${set.limitSec}秒`);
+      ok(await page.getByText(`残り ${clock(set.limitSec)}`).isVisible(), `${name}: ${set.setId} タイマー開始 ${set.limitSec}秒`);
       for (let i = 0; i < set.questions.length; i++) {
         await page.getByText(`問${i + 1}／${set.questions.length}`).first().waitFor();
         ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${name}: ${set.questions[i].id} 横はみ出しなし`);
@@ -50,7 +56,9 @@ const log = []; const ok = (c, m) => { log.push((c ? "OK  " : "NG  ") + m); if (
     ok((await page.locator(".m2-pill").allTextContents()).join(",") === "完了,完了", `${name}: 両セット完了`);
     const day = await page.locator("textarea.m2-rep").inputValue();
     ok(day.includes(plan.planId) && plan.sets.every(s => s.questions.every(q => day.includes(q.id))), `${name}: GPT分析用テキストに全問を出力`);
-    for (const d of ["11/15", "11/16"]) ok(await page.getByRole("tab", { name: new RegExp(d.replace("/", "\\/")) }).isVisible(), `${name}: 日付 ${d} を選択できる`);
+    // その日と、登録済みの他の日付のタブ（表示は MM/DD）
+    const tabs = fs.readdirSync(__dirname + "/../../src/daily/data").filter(f => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).map(f => f.slice(5, 10).replace("-", "/"));
+    for (const d of tabs) ok(await page.getByRole("tab", { name: new RegExp(d.replace("/", "\\/")) }).isVisible(), `${name}: 日付 ${d} を選択できる`);
     ok(errors.length === 0, `${name}: エラーなし ${errors.join(" / ")}`);
     await ctx.close();
   }
