@@ -268,3 +268,36 @@ describe("2026-12-04 の計画（弱点克服・第1弾2日目）", () => {
     expect(b2.explain[0].rows).toHaveLength(3);
   });
 });
+
+describe("2026-12-05 の計画（弱点克服・第1弾3日目・確認）", () => {
+  const p = planOf("2026-12-05");
+  test("A2問180秒・B2問600秒、前日の同じ観点を元問題に持つ初見の類題、検算値の一致、科目Bの追跡表", () => {
+    expect(p.examDate).toBe("2026-12-26");
+    const [a, b] = p.sets;
+    expect(a.setId).toBe("daily-20261205-A01"); expect(a.subject).toBe("A"); expect(a.limitSec).toBe(180); expect(a.questions).toHaveLength(2);
+    expect(b.setId).toBe("daily-20261205-B01"); expect(b.subject).toBe("B"); expect(b.limitSec).toBe(600); expect(b.questions).toHaveLength(2);
+    const qs = [...a.questions, ...b.questions];
+    expect(Object.fromEntries(qs.map(q => [q.id, q.review_of]))).toEqual({ D1205A01: "D1204A01", D1205A02: "D1204A02", D1205B01: "D1204B01", D1205B02: "D1204B02" });
+    expect(qs.map(q => q.measures.slice(0, 6))).toEqual(["〔W-A1〕", "〔W-A2〕", "〔W-B1〕", "〔W-B2〕"]);
+    const all = PLANS.flatMap(x => x.sets.flatMap(s => s.questions));
+    expect(new Set(all.map(q => q.id)).size).toBe(all.length);
+    expect(a.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(a.limitSec);
+    expect(b.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(b.limitSec);
+    expect(new Set(qs.map(q => q.correct)).size).toBe(4);
+    // 題材が前日と異なる（topic が重ならない）
+    const prev = planOf("2026-12-04").sets.flatMap(s => s.questions);
+    qs.forEach((q, i) => expect(q.topic).not.toBe(prev[i].topic));
+    qs.forEach(q => {
+      expect(q.kind).toBe("similar");
+      expect(q.choices).toHaveLength(4);
+      expect(new Set(q.choices.map(c => JSON.stringify(c.cols || c.text))).size).toBe(4);
+      q.choices.forEach((c, i) => expect(c.cols || c.text).toEqual(q.verify[i].value));
+      expect(q.verify.filter(v => v.reason === "正解").map(v => v.label)).toEqual([q.correct]);
+      expect(q.explanation).toMatch(/〔検算〕/);
+      expect(q.explain && q.explain.some(t => t.t === "table")).toBe(true);
+    });
+    const [b1, b2] = b.questions;
+    expect(b1.explain[0].rows.filter(r => r[4].includes("答え"))).toHaveLength(1);
+    expect(b2.explain[0].rows).toHaveLength(3);
+  });
+});
