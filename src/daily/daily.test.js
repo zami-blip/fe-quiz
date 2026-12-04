@@ -332,7 +332,9 @@ describe("2026-12-06 の計画（作問指示書 v1.0）", () => {
     expect(text(b1)).toMatch(/continue を実行すると、その回の残りの処理を飛ばす/);
     expect(b1.explain[0].rows).toHaveLength(7);                       // 飛ばした回も1行
     expect(b1.explain[0].rows.filter(r => r[6].includes("答え"))).toHaveLength(1);
-    expect(text(b2)).toMatch(/left 以上 right 未満/);
+    expect(text(b2)).toMatch(/比較の対象となる要素番号の範囲は、left 以上 right 未満/);
+    expect(text(b2)).toMatch(/最終的に返す位置は、left 以上 right 以下/);
+    expect(b2.explanation).toMatch(/right に記録する/);
     expect(text(b2)).toMatch(/小数点以下を切り捨てる/);
     expect(text(b2)).toMatch(/要素番号は1から始まる/);
     expect(b2.explain[0].rows.filter(r => r[7].includes("答え"))).toHaveLength(1);
