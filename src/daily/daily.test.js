@@ -301,3 +301,40 @@ describe("2026-12-05 の計画（弱点克服・第1弾3日目・確認）", () 
     expect(b2.explain[0].rows).toHaveLength(3);
   });
 });
+
+describe("2026-12-06 の計画（作問指示書 v1.0）", () => {
+  const p = planOf("2026-12-06");
+  test("A2問180秒・B2問600秒、類題IDの割当て、検算値の一致、continue の定義、二分探索の範囲の明記", () => {
+    expect(p.examDate).toBe("2026-12-26");
+    const [a, b] = p.sets;
+    expect(a.setId).toBe("daily-20261206-A01"); expect(a.subject).toBe("A"); expect(a.limitSec).toBe(180); expect(a.questions).toHaveLength(2);
+    expect(b.setId).toBe("daily-20261206-B01"); expect(b.subject).toBe("B"); expect(b.limitSec).toBe(600); expect(b.questions).toHaveLength(2);
+    const qs = [...a.questions, ...b.questions];
+    expect(Object.fromEntries(qs.map(q => [q.id, [q.kind, q.review_of]]))).toEqual({
+      D1206A01: ["similar", "D1205A02"], D1206A02: ["similar", "D1115A05"], D1206B01: ["similar", "D1205B01"], D1206B02: ["new", null] });
+    const all = PLANS.flatMap(x => x.sets.flatMap(s => s.questions));
+    expect(new Set(all.map(q => q.id)).size).toBe(all.length);
+    const ids = new Set(all.map(q => q.id));
+    qs.filter(q => q.review_of).forEach(q => expect(ids.has(q.review_of)).toBe(true));
+    expect(a.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(a.limitSec);
+    expect(b.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(b.limitSec);
+    expect(new Set(qs.map(q => q.correct)).size).toBe(4);
+    qs.forEach(q => {
+      expect(q.choices).toHaveLength(4);
+      expect(new Set(q.choices.map(c => JSON.stringify(c.cols || c.text))).size).toBe(4);
+      q.choices.forEach((c, i) => expect(c.cols || c.text).toEqual(q.verify[i].value));
+      expect(q.verify.filter(v => v.reason === "正解").map(v => v.label)).toEqual([q.correct]);
+      expect(q.explanation).toMatch(/〔検算〕/);
+      expect(q.explain && q.explain.some(t => t.t === "table")).toBe(true);
+    });
+    const [b1, b2] = b.questions;
+    const text = q => q.body.filter(x => x.t === "p").map(x => x.text).join("");
+    expect(text(b1)).toMatch(/continue を実行すると、その回の残りの処理を飛ばす/);
+    expect(b1.explain[0].rows).toHaveLength(7);                       // 飛ばした回も1行
+    expect(b1.explain[0].rows.filter(r => r[6].includes("答え"))).toHaveLength(1);
+    expect(text(b2)).toMatch(/left 以上 right 未満/);
+    expect(text(b2)).toMatch(/小数点以下を切り捨てる/);
+    expect(text(b2)).toMatch(/要素番号は1から始まる/);
+    expect(b2.explain[0].rows.filter(r => r[7].includes("答え"))).toHaveLength(1);
+  });
+});
