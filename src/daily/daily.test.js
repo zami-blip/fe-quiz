@@ -380,3 +380,41 @@ describe("2026-12-07 の計画（作問指示書 v1.0・20261206_001）", () => 
     expect(new Set([ans[1], ans[2], ans[5].split(", ")[0]]).size).toBe(3);   // mid・a[mid]・更新後の left が別の数
   });
 });
+
+describe("2026-12-08 の計画（作問依頼 v1.0・20261206_003）", () => {
+  const p = planOf("2026-12-08");
+  test("A2問180秒・B2問600秒、類題IDの割当て、検算値の一致、スタックの2回目、最大値と位置", () => {
+    expect(p.examDate).toBe("2026-12-26");
+    const [a, b] = p.sets;
+    expect(a.setId).toBe("daily-20261208-A01"); expect(a.subject).toBe("A"); expect(a.limitSec).toBe(180); expect(a.questions).toHaveLength(2);
+    expect(b.setId).toBe("daily-20261208-B01"); expect(b.subject).toBe("B"); expect(b.limitSec).toBe(600); expect(b.questions).toHaveLength(2);
+    const qs = [...a.questions, ...b.questions];
+    expect(Object.fromEntries(qs.map(q => [q.id, [q.kind, q.review_of]]))).toEqual({
+      D1208A01: ["similar", "D1207A02"], D1208A02: ["similar", "D1113A01"], D1208B01: ["new", null], D1208B02: ["new", null] });
+    const all = PLANS.flatMap(x => x.sets.flatMap(s => s.questions));
+    expect(new Set(all.map(q => q.id)).size).toBe(all.length);
+    const ids = new Set(all.map(q => q.id));
+    qs.filter(q => q.review_of).forEach(q => expect(ids.has(q.review_of)).toBe(true));
+    expect(a.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(a.limitSec);
+    expect(b.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(b.limitSec);
+    expect(new Set(qs.map(q => q.correct)).size).toBe(4);
+    qs.forEach(q => {
+      expect(q.choices).toHaveLength(4);
+      expect(new Set(q.choices.map(c => JSON.stringify(c.cols || c.text))).size).toBe(4);
+      q.choices.forEach((c, i) => expect(c.cols || c.text).toEqual(q.verify[i].value));
+      expect(q.verify.filter(v => v.reason === "正解").map(v => v.label)).toEqual([q.correct]);
+      expect(q.explanation).toMatch(/〔検算〕/);
+      expect(q.explain && q.explain.some(t => t.t === "table")).toBe(true);
+    });
+    const [a1, a2] = a.questions; const [b1, b2] = b.questions;
+    const text = q => q.body.filter(x => x.t === "p").map(x => x.text).join("");
+    expect(text(a2)).toMatch(/ネットワークアドレスからブロードキャストアドレスまでのアドレス範囲/);
+    expect(text(b1)).toMatch(/2回終えた直後/);
+    expect(b1.explain[0].rows.filter(r => r[4].includes("答え"))).toHaveLength(1);
+    expect(b1.explain[0].rows[0][3]).not.toBe(b1.explain[0].rows[1][3]);   // 1回目と2回目の状態が異なる
+    expect(text(b2)).toMatch(/要素番号は1から始まる/);
+    expect(b2.choice_header).toEqual(["maxV", "pos"]);
+    expect(b2.explain[0].header).toEqual(["i", "a[i]", "a[i] ＞ maxV", "処理後の maxV", "処理後の pos"]);
+    expect(b2.body.find(x => x.t === "code").text).toMatch(/a\[i\] ＞ maxV/);
+  });
+});
