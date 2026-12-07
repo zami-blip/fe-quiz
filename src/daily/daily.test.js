@@ -418,3 +418,41 @@ describe("2026-12-08 の計画（作問依頼 v1.0・20261206_003）", () => {
     expect(b2.body.find(x => x.t === "code").text).toMatch(/a\[i\] ＞ maxV/);
   });
 });
+
+describe("2026-12-09 の計画（作問依頼 v1.0・20261207_001）", () => {
+  const p = planOf("2026-12-09");
+  test("A2問180秒・B2問600秒、類題IDの割当て、検算値の一致、ミリ秒、集計、二分探索の終了、複合トレース", () => {
+    expect(p.examDate).toBe("2026-12-26");
+    const [a, b] = p.sets;
+    expect(a.setId).toBe("daily-20261209-A01"); expect(a.subject).toBe("A"); expect(a.limitSec).toBe(180); expect(a.questions).toHaveLength(2);
+    expect(b.setId).toBe("daily-20261209-B01"); expect(b.subject).toBe("B"); expect(b.limitSec).toBe(600); expect(b.questions).toHaveLength(2);
+    const qs = [...a.questions, ...b.questions];
+    expect(Object.fromEntries(qs.map(q => [q.id, [q.kind, q.review_of]]))).toEqual({
+      D1209A01: ["similar", "D1208A01"], D1209A02: ["similar", "D1206A02"], D1209B01: ["similar", "D1207B02"], D1209B02: ["new", null] });
+    const all = PLANS.flatMap(x => x.sets.flatMap(s => s.questions));
+    expect(new Set(all.map(q => q.id)).size).toBe(all.length);
+    const ids = new Set(all.map(q => q.id));
+    qs.filter(q => q.review_of).forEach(q => expect(ids.has(q.review_of)).toBe(true));
+    expect(a.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(a.limitSec);
+    expect(b.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(b.limitSec);
+    expect(new Set(qs.map(q => q.correct)).size).toBe(4);
+    qs.forEach(q => {
+      expect(q.choices).toHaveLength(4);
+      expect(new Set(q.choices.map(c => JSON.stringify(c.cols || c.text))).size).toBe(4);
+      q.choices.forEach((c, i) => expect(c.cols || c.text).toEqual(q.verify[i].value));
+      expect(q.verify.filter(v => v.reason === "正解").map(v => v.label)).toEqual([q.correct]);
+      expect(q.explanation).toMatch(/〔検算〕/);
+      expect(q.explain && q.explain.some(t => t.t === "table")).toBe(true);
+    });
+    const [a1, a2] = a.questions; const [b1, b2] = b.questions;
+    const text = q => q.body.filter(x => x.t === "p").map(x => x.text).join("");
+    a1.choices.forEach(c => expect(c.text).toMatch(/ミリ秒$/));
+    expect(text(a2)).toMatch(/COUNT\(列名\) は、その列の値が NULL でない行の数を返す/);
+    expect(a2.body.find(x => x.t === "code").text).toMatch(/GROUP BY/);
+    expect(text(b1)).toMatch(/比較の対象となる要素番号の範囲は、left 以上 right 未満/);
+    expect(text(b1)).toMatch(/最終的に返す位置は、left 以上 right 以下/);
+    expect(b1.explain[0].rows[b1.explain[0].rows.length - 1][5]).toBe("終了");
+    expect(text(b2)).toMatch(/4回終えた直後/);
+    expect(b2.explain[0].rows.filter(r => r[5].includes("答え"))).toHaveLength(1);
+  });
+});
