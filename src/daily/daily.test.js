@@ -497,3 +497,43 @@ describe("2026-12-10 の計画（作問依頼 v1.0・20261209_001）", () => {
     expect(b2.expected_seconds).toBeGreaterThanOrEqual(150); expect(b2.expected_seconds).toBeLessThanOrEqual(180);
   });
 });
+
+describe("2026-12-11 の計画（作問依頼 v1.0・20261210_001）", () => {
+  const p = planOf("2026-12-11");
+  test("A2問180秒・B2問600秒、類題IDの割当て、検算値の一致、式を示さない A1、全処理終了時の誤答、途中から始めるスタック", () => {
+    expect(p.examDate).toBe("2026-12-26");
+    const [a, b] = p.sets;
+    expect(a.setId).toBe("daily-20261211-A01"); expect(a.subject).toBe("A"); expect(a.limitSec).toBe(180); expect(a.questions).toHaveLength(2);
+    expect(b.setId).toBe("daily-20261211-B01"); expect(b.subject).toBe("B"); expect(b.limitSec).toBe(600); expect(b.questions).toHaveLength(2);
+    const qs = [...a.questions, ...b.questions];
+    expect(Object.fromEntries(qs.map(q => [q.id, [q.kind, q.review_of]]))).toEqual({
+      D1211A01: ["similar", "D1210A02"], D1211A02: ["similar", "D1208A02"], D1211B01: ["similar", "D1210B02"], D1211B02: ["new", null] });
+    const all = PLANS.flatMap(x => x.sets.flatMap(s => s.questions));
+    expect(new Set(all.map(q => q.id)).size).toBe(all.length);
+    const ids = new Set(all.map(q => q.id));
+    qs.filter(q => q.review_of).forEach(q => expect(ids.has(q.review_of)).toBe(true));
+    expect(a.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(a.limitSec);
+    expect(b.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(b.limitSec);
+    qs.forEach(q => expect(q.expected_seconds).toBeLessThanOrEqual(300));
+    expect(new Set(qs.map(q => q.correct)).size).toBe(4);
+    qs.forEach(q => {
+      expect(q.choices).toHaveLength(4);
+      expect(new Set(q.choices.map(c => JSON.stringify(c.cols || c.text))).size).toBe(4);
+      q.choices.forEach((c, i) => expect(c.cols || c.text).toEqual(q.verify[i].value));
+      expect(q.verify.filter(v => v.reason === "正解").map(v => v.label)).toEqual([q.correct]);
+      expect(q.explanation).toMatch(/〔検算〕/);
+      expect(q.explain && q.explain.some(t => t.t === "table")).toBe(true);
+    });
+    const [a1, a2] = a.questions; const [b1, b2] = b.questions;
+    const text = q => q.body.filter(x => x.t === "p").map(x => x.text).join("");
+    expect(text(a1)).not.toMatch(/×.*÷|命令数 ×|総クロック数/);           // 式を直接示さない
+    expect(a1.verify.map(v => v.reason).join("")).toMatch(/欠落[\s\S]*乗除[\s\S]*換算/);
+    expect(JSON.stringify(a2)).not.toMatch(/CPI|クロック/);                // A2 に A1 のヒントがない
+    expect(b1.verify.some(v => v.reason.startsWith("全処理が終わった後"))).toBe(true);
+    expect(b1.explain[0].rows).toHaveLength(4);
+    expect(text(b2)).toMatch(/5番目の字句を処理した直後の stack は/);
+    expect(text(b2)).toMatch(/7番目の字句を処理した直後/);
+    expect(b.advice).toMatch(/どこから・どこまで・何を答えるか/);
+    expect(b.advice).toMatch(/未回答の問題を残さない/);
+  });
+});
