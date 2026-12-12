@@ -537,3 +537,43 @@ describe("2026-12-11 の計画（作問依頼 v1.0・20261210_001）", () => {
     expect(b.advice).toMatch(/未回答の問題を残さない/);
   });
 });
+
+describe("2026-12-12 の計画（作問依頼 v1.0・20261212_003）", () => {
+  const p = planOf("2026-12-12");
+  test("A2問180秒・B2問600秒、類題IDの割当て、検算値の一致、稼働率・CSRF・二分探索の間隔反復・キューの複合トレース", () => {
+    expect(p.examDate).toBe("2026-12-26");
+    const [a, b] = p.sets;
+    expect(a.setId).toBe("daily-20261212-A01"); expect(a.subject).toBe("A"); expect(a.limitSec).toBe(180); expect(a.questions).toHaveLength(2);
+    expect(b.setId).toBe("daily-20261212-B01"); expect(b.subject).toBe("B"); expect(b.limitSec).toBe(600); expect(b.questions).toHaveLength(2);
+    const qs = [...a.questions, ...b.questions];
+    expect(Object.fromEntries(qs.map(q => [q.id, [q.kind, q.review_of]]))).toEqual({
+      D1212A01: ["new", null], D1212A02: ["new", null], D1212B01: ["similar", "D1210B01"], D1212B02: ["new", null] });
+    const all = PLANS.flatMap(x => x.sets.flatMap(s => s.questions));
+    expect(new Set(all.map(q => q.id)).size).toBe(all.length);
+    const ids = new Set(all.map(q => q.id));
+    qs.filter(q => q.review_of).forEach(q => expect(ids.has(q.review_of)).toBe(true));
+    expect(a.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(a.limitSec);
+    expect(b.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(b.limitSec);
+    qs.forEach(q => expect(q.expected_seconds).toBeLessThanOrEqual(300));
+    expect(new Set(qs.map(q => q.correct)).size).toBe(4);
+    qs.forEach(q => {
+      expect(q.choices).toHaveLength(4);
+      expect(new Set(q.choices.map(c => JSON.stringify(c.cols || c.text))).size).toBe(4);
+      q.choices.forEach((c, i) => expect(c.cols || c.text).toEqual(q.verify[i].value));
+      expect(q.verify.filter(v => v.reason === "正解").map(v => v.label)).toEqual([q.correct]);
+      expect(q.explanation).toMatch(/〔検算〕/);
+      expect(q.explain && q.explain.some(t => t.t === "table")).toBe(true);
+    });
+    const [a1, a2] = a.questions; const [b1, b2] = b.questions;
+    const text = q => q.body.filter(x => x.t === "p").map(x => x.text).join("");
+    expect(text(a1)).toMatch(/どちらか一方のサーバが稼働していれば/);
+    expect(text(a1)).not.toMatch(/MTBF ÷|並列/);                         // 公式・構成名を示さない
+    expect(JSON.stringify(a2.body)).not.toMatch(/CSRF|クロスサイト/);      // 攻撃名を本文で示さない
+    expect(text(b1)).toMatch(/left ＝ 1、right ＝ 6 だった/);
+    expect(b1.explain[0].rows[b1.explain[0].rows.length - 1][5]).toBe("終了");
+    expect(text(b2)).toMatch(/3回目の繰返しの処理を終えた直後/);
+    expect(b2.choice_header).toEqual(["que", "d"]);
+    expect(b.advice).toMatch(/どこから始め、どこで止め、何を答えるか/);
+    expect(b.advice).toMatch(/見直しは残り時間の範囲で/);
+  });
+});
