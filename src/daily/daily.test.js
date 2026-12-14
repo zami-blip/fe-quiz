@@ -577,3 +577,47 @@ describe("2026-12-12 の計画（作問依頼 v1.0・20261212_003）", () => {
     expect(b.advice).toMatch(/見直しは残り時間の範囲で/);
   });
 });
+
+// 12/13・12/14 共通：日次セットの基本条件
+function checkDailyPlan(date, expectReview) {
+  const p = planOf(date);
+  expect(p.examDate).toBe("2026-12-26");
+  const ymd = date.replace(/-/g, "");
+  const [a, b] = p.sets;
+  expect(a.setId).toBe(`daily-${ymd}-A01`); expect(a.subject).toBe("A"); expect(a.limitSec).toBe(180); expect(a.questions).toHaveLength(2);
+  expect(b.setId).toBe(`daily-${ymd}-B01`); expect(b.subject).toBe("B"); expect(b.limitSec).toBe(600); expect(b.questions).toHaveLength(2);
+  const qs = [...a.questions, ...b.questions];
+  expect(Object.fromEntries(qs.map(q => [q.id, [q.kind, q.review_of]]))).toEqual(expectReview);
+  const all = PLANS.flatMap(x => x.sets.flatMap(s => s.questions));
+  expect(new Set(all.map(q => q.id)).size).toBe(all.length);
+  const ids = new Set(all.map(q => q.id));
+  qs.filter(q => q.review_of).forEach(q => expect(ids.has(q.review_of)).toBe(true));
+  const mockIds = new Set([...QA1, ...QB1, ...QA2, ...QB2, ...QA3, ...QB3].map(q => q.id));
+  qs.forEach(q => expect(mockIds.has(q.id)).toBe(false));
+  expect(a.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(a.limitSec);
+  expect(b.questions.reduce((s, q) => s + q.expected_seconds, 0)).toBeLessThanOrEqual(b.limitSec);
+  qs.forEach(q => expect(q.expected_seconds).toBeLessThanOrEqual(300));
+  expect(new Set(qs.map(q => q.correct)).size).toBe(4);
+  qs.forEach(q => {
+    expect(q.choices).toHaveLength(4);
+    expect(new Set(q.choices.map(c => JSON.stringify(c.cols || c.text))).size).toBe(4);
+    q.choices.forEach((c, i) => expect(c.cols || c.text).toEqual(q.verify[i].value));
+    expect(q.verify.filter(v => v.reason === "正解").map(v => v.label)).toEqual([q.correct]);
+    expect(q.explanation).toMatch(/〔検算〕/);
+    expect(q.explain && q.explain.some(t => t.t === "table")).toBe(true);
+  });
+  expect(b.advice).toMatch(/何を答えるか/);
+  expect(b.advice).toMatch(/5分を目安に保留するか仮に選んで/);
+  return { a, b };
+}
+
+describe("2026-12-13 の計画（作問依頼 20261214_001）", () => {
+  test("A2問・B2問、類題ID、検算値、二分探索は初期状態から、キューは指定時刻で終了", () => {
+    const { b } = checkDailyPlan("2026-12-13", {
+      D1213A01: ["new", null], D1213A02: ["new", null], D1213B01: ["similar", "D1212B01"], D1213B02: ["similar", "D1113B02"] });
+    const [b1, b2] = b.questions;
+    const text = q => q.body.filter(x => x.t === "p").map(x => x.text).join("");
+    expect(text(b1)).not.toMatch(/だった。この状態から/);            // 途中からでなく初期状態から
+    expect(b2.explain[0].header).toEqual(["処理後の時刻", "実行したタスク", "実行後の残り", "処理後の並び（先頭→末尾）", "指定"]);
+  });
+});
