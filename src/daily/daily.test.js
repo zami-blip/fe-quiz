@@ -621,3 +621,15 @@ describe("2026-12-13 の計画（作問依頼 20261214_001）", () => {
     expect(b2.explain[0].header).toEqual(["処理後の時刻", "実行したタスク", "実行後の残り", "処理後の並び（先頭→末尾）", "指定"]);
   });
 });
+
+describe("2026-12-14 の計画（作問依頼 20261214_001）", () => {
+  test("A2問・B2問、検算値、条件付き確率・MAC/IP・隣接同値の再出現・架空ログの照合", () => {
+    const { a, b } = checkDailyPlan("2026-12-14", {
+      D1214A01: ["new", null], D1214A02: ["new", null], D1214B01: ["new", null], D1214B02: ["new", null] });
+    const [a1, a2] = a.questions; const [b1, b2] = b.questions;
+    expect(b1.choices.find(c => c.label === b1.correct).text).toBe("{4, 7, 4, 2, 4}");   // 離れた位置の再出現を含む
+    expect(JSON.stringify(b2)).toMatch(/架空/);
+    expect(JSON.stringify(b2.body)).not.toMatch(/<script|' OR |SELECT /i);            // 実行可能な攻撃文字列を含まない
+    expect(a2.choice_header).toEqual(["宛先 MAC アドレス", "宛先 IP アドレス"]);
+  });
+});

@@ -15,8 +15,9 @@ import p20261210 from "./data/2026-12-10.json";
 import p20261211 from "./data/2026-12-11.json";
 import p20261212 from "./data/2026-12-12.json";
 import p20261213 from "./data/2026-12-13.json";
+import p20261214 from "./data/2026-12-14.json";
 
-export const PLANS = [p20261113, p20261114, p20261115, p20261116, p20261203, p20261204, p20261205, p20261206, p20261207, p20261208, p20261209, p20261210, p20261211, p20261212, p20261213].sort((x, y) => (x.date < y.date ? -1 : 1));
+export const PLANS = [p20261113, p20261114, p20261115, p20261116, p20261203, p20261204, p20261205, p20261206, p20261207, p20261208, p20261209, p20261210, p20261211, p20261212, p20261213, p20261214].sort((x, y) => (x.date < y.date ? -1 : 1));
 
 export function planOf(date) { return PLANS.find(p => p.date === date) || null; }
 export function findSet(setId) {
