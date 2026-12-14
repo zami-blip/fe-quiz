@@ -633,3 +633,33 @@ describe("2026-12-14 の計画（作問依頼 20261214_001）", () => {
     expect(a2.choice_header).toEqual(["宛先 MAC アドレス", "宛先 IP アドレス"]);
   });
 });
+
+describe("12/13・12/14 の再査読対応（mailbox 20261215_001 の必須修正3件）", () => {
+  const qOf = (date, id) => planOf(date).sets.flatMap(s => s.questions).find(q => q.id === id);
+  test("D1213A02：誤答エを具体的な参照経路で説明し、標準の間接アドレス指定と区別する（正答・選択肢は不変）", () => {
+    const q = qOf("2026-12-13", "D1213A02");
+    expect(q.correct).toBe("ア");
+    expect(q.choices.map(c => c.text)).toEqual(["260", "230", "500", "900"]);
+    const e = q.verify.find(v => v.label === "エ").reason;
+    expect(e).toMatch(/番地230の内容260を、さらに番地として参照/);
+    expect(e).not.toMatch(/間接アドレス指定/);
+    expect(q.explanation).toMatch(/標準の間接アドレス指定は、アドレス部の番地200の内容 500 を番地として、番地500の内容 40/);
+  });
+  test("D1214B01：入力の要素数は1以上と本文に明記（正答は不変）", () => {
+    const q = qOf("2026-12-14", "D1214B01");
+    expect(q.body[0].text).toMatch(/a の要素数は1以上とする/);
+    expect(q.choices.find(c => c.label === q.correct).text).toBe("{4, 7, 4, 2, 4}");
+  });
+  test("D1214B02：各誤答は3条件のうちちょうど1つだけを満たさない（行6は別IDの社外からの成功）", () => {
+    const q = qOf("2026-12-14", "D1214B02");
+    const rows = q.body.find(b => b.t === "table").rows;
+    expect(rows[5]).toEqual(["6", "09:31", "u103", "203.0.113.8", "成功"]);
+    expect(q.choices.find(c => c.label === q.correct).text).toBe("行4");
+    const r = Object.fromEntries(q.verify.map(v => [v.value, v.reason]));
+    expect(r["行5"]).toMatch(/条件「社外から」を満たさない/);
+    expect(r["行5"]).not.toMatch(/通常の利用/);
+    expect(r["行2と行3"]).toMatch(/条件「成功」を満たさない/);
+    expect(r["行6"]).toMatch(/条件「u102」を満たさない/);
+    expect(q.explanation).not.toMatch(/通常の利用/);
+  });
+});
