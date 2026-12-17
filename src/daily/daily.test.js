@@ -679,4 +679,18 @@ describe("2026-12-15〜17 の計画（作問指示 20261217_001）", () => {
     expect(ans(b2)).toBe("行3");
     expect(JSON.stringify(b2)).toMatch(/架空/);
   });
+  test("12/16：XSS/CSRF・2の補数・キューの値の持ち越し（ちょうど0は完了）・二重ループ", () => {
+    const { a, b } = checkDailyPlan("2026-12-16", {
+      D1216A01: ["new", null], D1216A02: ["new", null], D1216B01: ["similar", "D1212B02"], D1216B02: ["new", null] }, "2026-12-24");
+    const [a1, a2] = a.questions; const [b1, b2] = b.questions;
+    expect(a1.choice_header).toEqual(["攻撃の名称", "有効な対策"]);
+    expect(ans(a1)[0]).toBe("クロスサイトスクリプティング");
+    expect(JSON.stringify(a1.body)).not.toMatch(/<script|alert\(/i);
+    expect(ans(a2)).toBe("-106");
+    expect(ans(b1)).toEqual(["{5}", "6"]);
+    expect(ptext(b1)).toMatch(/que には戻さず、m も変えない/);
+    expect(b1.explain[0].rows[1].slice(1, 4)).toEqual(["4", "4", "完了"]);       // 残りがちょうど0の回
+    expect(ans(b2)).toEqual(["10", "4"]);
+    expect(b2.explain[0].rows).toHaveLength(10);
+  });
 });
