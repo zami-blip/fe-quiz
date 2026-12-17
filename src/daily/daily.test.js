@@ -693,4 +693,14 @@ describe("2026-12-15〜17 の計画（作問指示 20261217_001）", () => {
     expect(ans(b2)).toEqual(["10", "4"]);
     expect(b2.explain[0].rows).toHaveLength(10);
   });
+  test("12/17：2進小数→16進・/26 の所属・二次元配列の引数・ログの「以降」", () => {
+    const { a, b } = checkDailyPlan("2026-12-17", {
+      D1217A01: ["similar", "D1213A01"], D1217A02: ["new", null], D1217B01: ["new", null], D1217B02: ["similar", "D1215B02"] }, "2026-12-24");
+    const [a1, a2] = a.questions; const [b1, b2] = b.questions;
+    expect(ans(a1)).toBe("2D.C");
+    expect(ans(a2)).toBe("172.16.5.100");
+    expect(ans(b1)).toBe("12");
+    expect(ans(b2)).toBe("行2と行5");
+    expect(b2.body.find(x => x.t === "table").rows[1][1]).toBe("10:00");          // 境界時刻ちょうどの行を含む
+  });
 });
