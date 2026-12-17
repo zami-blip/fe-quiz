@@ -579,9 +579,9 @@ describe("2026-12-12 の計画（作問依頼 v1.0・20261212_003）", () => {
 });
 
 // 12/13・12/14 共通：日次セットの基本条件
-function checkDailyPlan(date, expectReview) {
+function checkDailyPlan(date, expectReview, examDate = "2026-12-26") {
   const p = planOf(date);
-  expect(p.examDate).toBe("2026-12-26");
+  expect(p.examDate).toBe(examDate);
   const ymd = date.replace(/-/g, "");
   const [a, b] = p.sets;
   expect(a.setId).toBe(`daily-${ymd}-A01`); expect(a.subject).toBe("A"); expect(a.limitSec).toBe(180); expect(a.questions).toHaveLength(2);
@@ -661,5 +661,22 @@ describe("12/13・12/14 の再査読対応（mailbox 20261215_001 の必須修�
     expect(r["行2と行3"]).toMatch(/条件「成功」を満たさない/);
     expect(r["行6"]).toMatch(/条件「u102」を満たさない/);
     expect(q.explanation).not.toMatch(/通常の利用/);
+  });
+});
+
+describe("2026-12-15〜17 の計画（作問指示 20261217_001）", () => {
+  const ans = q => { const c = q.choices.find(x => x.label === q.correct); return c.cols || c.text; };
+  const ptext = q => q.body.filter(x => x.t === "p").map(x => x.text).join("");
+  test("12/15：類題4問（確率・指標アドレス・ラウンドロビン・認証ログ）、受験日は12/24", () => {
+    const { a, b } = checkDailyPlan("2026-12-15", {
+      D1215A01: ["similar", "D1214A01"], D1215A02: ["similar", "D1213A02"], D1215B01: ["similar", "D1213B02"], D1215B02: ["similar", "D1214B02"] }, "2026-12-24");
+    const [a1, a2] = a.questions; const [b1, b2] = b.questions;
+    expect(ans(a1)).toBe("2/5");
+    expect(ans(a2)).toBe("310");
+    expect(ans(b1)).toBe("{1, 3}（残り 1:2、3:1）");
+    expect(b1.explain[0].header).toEqual(["処理後の時刻", "実行したタスク", "実行した時間", "実行後の残り", "処理後の並び（先頭→末尾）", "指定"]);
+    expect(b1.explain[0].rows[b1.explain[0].rows.length - 1][0]).toBe("5");       // 指定時刻にちょうど到達
+    expect(ans(b2)).toBe("行3");
+    expect(JSON.stringify(b2)).toMatch(/架空/);
   });
 });
