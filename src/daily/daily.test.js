@@ -704,3 +704,23 @@ describe("2026-12-15〜17 の計画（作問指示 20261217_001）", () => {
     expect(b2.body.find(x => x.t === "table").rows[1][1]).toBe("10:00");          // 境界時刻ちょうどの行を含む
   });
 });
+
+describe("2026-12-18〜20 の計画（作問指示 20261220_001）", () => {
+  const ans = q => { const c = q.choices.find(x => x.label === q.correct); return c.cols || c.text; };
+  const ptext = q => q.body.filter(x => x.t === "p").map(x => x.text).join("");
+  test("12/18：2の補数を読む・CSRF の事例・キューの最後の1回・二重ループの比較と成立", () => {
+    const { a, b } = checkDailyPlan("2026-12-18", {
+      D1218A01: ["similar", "D1216A02"], D1218A02: ["similar", "D1216A01"], D1218B01: ["similar", "D1216B01"], D1218B02: ["similar", "D1216B02"] }, "2026-12-24");
+    const [a1, a2] = a.questions; const [b1, b2] = b.questions;
+    expect(ans(a1)).toBe("-42");
+    expect(a1.choices.map(c => c.text).sort()).toEqual(["-41", "-42", "-86", "214"]);
+    expect(ans(a2)).toEqual(["クロスサイトリクエストフォージェリ", "更新要求に推測困難なトークンを含め照合する"]);
+    expect(JSON.stringify(a2.body)).not.toMatch(/<script|alert\(/i);
+    expect(ans(b1)).toEqual(["{3, 8, 1}", "6"]);
+    expect(b1.choices.map(c => c.cols)).toContainEqual(["{5, 3, 8}", "4"]);          // 直前状態の誤答
+    expect(ptext(b1)).toMatch(/処理後/);
+    expect(ans(b2)).toEqual(["6", "3"]);
+    expect(b2.explain[0].rows).toHaveLength(6);
+    expect(b.advice).toMatch(/終了30秒前に、未回答の問題がないか確認する/);
+  });
+});
