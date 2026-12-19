@@ -734,4 +734,16 @@ describe("2026-12-18〜20 の計画（作問指示 20261220_001）", () => {
     expect(ans(b2)).toBe("行2");
     expect(b2.choices.map(c => c.text)).toContain("該当する記録はない");
   });
+  test("12/20：2の補数の加算・/27 の所属・ラウンドロビン・二重ループ（＞ と ≧）", () => {
+    const { a, b } = checkDailyPlan("2026-12-20", {
+      D1220A01: ["similar", "D1216A02"], D1220A02: ["similar", "D1217A02"], D1220B01: ["similar", "D1215B01"], D1220B02: ["similar", "D1216B02"] }, "2026-12-24");
+    const [a1, a2] = a.questions; const [b1, b2] = b.questions;
+    expect(ans(a1)).toBe("-111");
+    expect(ptext(a1)).toMatch(/数学上の和ではなく/);
+    expect(ans(a2)).toBe("192.168.40.120");
+    expect(ans(b1)).toBe("{1, 3}（残り 1:1、3:2）");
+    expect(b1.explain[0].rows[b1.explain[0].rows.length - 1][0]).toBe("5");
+    expect(ans(b2)).toEqual(["10", "6"]);
+    expect(b2.explain[0].rows).toHaveLength(10);
+  });
 });
