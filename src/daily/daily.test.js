@@ -723,4 +723,15 @@ describe("2026-12-18〜20 の計画（作問指示 20261220_001）", () => {
     expect(b2.explain[0].rows).toHaveLength(6);
     expect(b.advice).toMatch(/終了30秒前に、未回答の問題がないか確認する/);
   });
+  test("12/19：確率・指標アドレス・二次元配列（行の合計）・ログの時刻の境界", () => {
+    const { a, b } = checkDailyPlan("2026-12-19", {
+      D1219A01: ["similar", "D1215A01"], D1219A02: ["similar", "D1215A02"], D1219B01: ["similar", "D1217B01"], D1219B02: ["similar", "D1217B02"] }, "2026-12-24");
+    const [a1, a2] = a.questions; const [b1, b2] = b.questions;
+    expect(ans(a1)).toBe("3/5");
+    expect(ans(a2)).toBe("380");
+    expect(a2.choices.map(c => c.text)).toContain("270");                              // 番地だけの誤答
+    expect(ans(b1)).toBe("16");
+    expect(ans(b2)).toBe("行2");
+    expect(b2.choices.map(c => c.text)).toContain("該当する記録はない");
+  });
 });
