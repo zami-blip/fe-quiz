@@ -747,3 +747,22 @@ describe("2026-12-18〜20 の計画（作問指示 20261220_001）", () => {
     expect(b2.explain[0].rows).toHaveLength(10);
   });
 });
+
+describe("2026-12-21 の計画（作問指示 20261221_001）", () => {
+  const ans = q => { const c = q.choices.find(x => x.label === q.correct); return c.cols || c.text; };
+  test("12/21：2進小数→16進・/28 の全体の範囲・二次元配列の列集計・キューの停止回", () => {
+    const { a, b } = checkDailyPlan("2026-12-21", {
+      D1221A01: ["similar", "D1217A01"], D1221A02: ["similar", "D1220A02"], D1221B01: ["similar", "D1217B01"], D1221B02: ["similar", "D1218B01"] }, "2026-12-24");
+    const [a1, a2] = a.questions; const [b1, b2] = b.questions;
+    expect(ans(a1)).toBe("5A.A");
+    expect(a1.choices.map(c => c.text)).toContain("5A.5");                            // 小数部の位が変わる誤答
+    expect(ans(a2)).toBe("10.8.3.32 〜 10.8.3.47");
+    expect(a2.choices.map(c => c.text)).toContain("10.8.3.33 〜 10.8.3.46");          // 割当て範囲との区別
+    expect(ans(b1)).toBe("19");
+    expect(ans(b2)).toEqual(["{4}", "10"]);
+    expect(b2.choices.map(c => c.cols)).toContainEqual(["{2, 4}", "8"]);              // 1回手前の状態
+    expect(b2.explain[0].rows).toHaveLength(4);
+    expect(a.advice).toBe("設問で求める値を先に確認し、途中で求めた値と答えを分けてメモする。");
+    expect(b.advice).toMatch(/終了30秒前に、未回答の問題がないか確認する/);
+  });
+});

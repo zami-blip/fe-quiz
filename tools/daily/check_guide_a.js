@@ -1,5 +1,5 @@
 // 科目Aの開始前案内の確認（node tools/daily/check_guide_a.js YYYY-MM-DD ...）：開始前の画面に解法の手掛かりが出ないこと、提出後の解説で手順を確認できること
-// GPT 査読 mailbox 20261220_002 の限定再査読用。iPad 縦（820×1180）で確認する。
+// GPT 査読 mailbox 20261220_002 の限定再査読用（12/21 分は作問指示 20261221_001 の「提出前のヒント非表示」の確認に使用）。iPad 縦（820×1180）で確認する。
 const { chromium } = require("playwright");
 const fs = require("fs");
 const OUT = __dirname + "/shots"; fs.mkdirSync(OUT, { recursive: true });
@@ -8,6 +8,7 @@ const RULES = {
   "2026-12-18": { banned: ["反転", "＋1", "負号", "起きた場所"], after: ["反転", "負号", "トークン"] },
   "2026-12-19": { banned: ["分母", "番地 → 内容", "取り出す番地"], after: ["分母", "番地270の内容"] },
   "2026-12-20": { banned: ["32ずつ", "下位8ビット", "範囲の上下"], after: ["下位8ビット", "32 ずつ"] },
+  "2026-12-21": { banned: ["0を補", "4桁", "16ずつ", "ブロードキャスト"], after: ["右へ4桁ずつ", "16 ずつ"] },
 };
 const log = []; const ok = (c, m) => { log.push((c ? "OK  " : "NG  ") + m); if (!c) process.exitCode = 1; };
 (async () => {
