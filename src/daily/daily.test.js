@@ -766,3 +766,28 @@ describe("2026-12-21 の計画（作問指示 20261221_001）", () => {
     expect(b.advice).toMatch(/終了30秒前に、未回答の問題がないか確認する/);
   });
 });
+
+test("12/22のミニ模試v2：科目別時間・元原稿の採点キー・10問の登録", () => {
+  const miniMock = planOf("2026-12-22");
+  expect(miniMock.planId).toBe("plan-20261222-mini-mock-v2");
+  expect(miniMock.examDate).toBe("2026-12-24");
+
+  const [a, b] = miniMock.sets;
+  expect(a).toMatchObject({ setId: "daily-20261222-A01", subject: "A", limitSec: 360 });
+  expect(b).toMatchObject({ setId: "daily-20261222-B01", subject: "B", limitSec: 1800 });
+  expect(a.questions.map(q => q.correct)).toEqual(["ウ", "ア", "エ", "イ"]);
+  expect(b.questions.map(q => q.correct)).toEqual(["イ", "エ", "ア", "ウ", "エ", "ア"]);
+  expect(findSet(b.setId).set).toBe(b);
+
+  const questions = [...a.questions, ...b.questions];
+  const otherIds = new Set([
+    ...PLANS.filter(p => p !== miniMock).flatMap(p => p.sets.flatMap(s => s.questions)),
+    ...QA1, ...QB1, ...QA2, ...QB2, ...QA3, ...QB3,
+  ].map(q => q.id));
+  expect(new Set(questions.map(q => q.id)).size).toBe(10);
+  questions.forEach(q => {
+    expect(otherIds.has(q.id)).toBe(false);
+    expect(q.choices.map(c => c.label)).toEqual(["ア", "イ", "ウ", "エ"]);
+    expect(q.verify.map(v => v.value)).toEqual(q.choices.map(c => c.text));
+  });
+});
