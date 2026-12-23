@@ -791,3 +791,16 @@ test("12/22のミニ模試v2：科目別時間・元原稿の採点キー・10�
     expect(q.verify.map(v => v.value)).toEqual(q.choices.map(c => c.text));
   });
 });
+
+test("12/23の直前確認：査読済みの4問・採点キー・表示形式", () => {
+  const { a, b } = checkDailyPlan("2026-12-23", {
+    D1223A01: ["similar", "MM1222A02"], D1223A02: ["similar", "MM1222A03"],
+    D1223B01: ["similar", "MM1222B04"], D1223B02: ["similar", "MM1222B06"],
+  }, "2026-12-24");
+  expect([...a.questions, ...b.questions].map(q => q.correct)).toEqual(["イ", "ウ", "エ", "ア"]);
+  expect(b.questions[0].body.find(block => block.t === "code").text).toMatch(/lo ← □/);
+  const log = b.questions[1];
+  expect(log.body.find(block => block.t === "code").text).toContain("5 / 09:40 / U07 / ERR");
+  expect(log.explain.find(block => block.t === "table").rows.filter(([, status]) => status === "○")
+    .map(([row]) => row)).toEqual(["2", "5"]);
+});
